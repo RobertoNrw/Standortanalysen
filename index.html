@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Standortanalyse Tagespflege — Hüttenstraße 44795 Bochum-Weitmar</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+:root {
+  --blue:#0A84FF;--blue-d:#006FD6;--blue-l:#E8F3FF;
+  --teal:#32ADE6;--teal-l:#E5F5FD;
+  --green:#30D158;--green-d:#1A8F38;--green-l:#E6F9EB;
+  --orange:#FF9F0A;--orange-l:#FFF4E0;
+  --red:#FF3B30;--red-d:#CC2F26;--red-l:#FFE9E8;
+  --g1:#1D1D1F;--g2:#3A3A3C;--g3:#636366;--g4:#8E8E93;
+  --g5:#C7C7CC;--g6:#E5E5EA;--g7:#F2F2F7;--g8:#FBFBFD;
+  --bg:#F5F5F7;--surface:#fff;--text:#1D1D1F;--ts:#6E6E73;
+  --border:#E5E5EA;--nav:#1C2536;
+  --sh-xs:0 1px 2px rgba(0,0,0,.06);
+  --sh-sm:0 2px 8px rgba(0,0,0,.08);
+  --r:12px;--r-sm:8px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* Header */
+.hdr{background:var(--nav);position:sticky;top:0;z-index:1000;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;padding:14px 32px;gap:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.bmark{width:40px;height:40px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bmark svg{width:20px;height:20px;color:#fff;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bname{font-size:15px;font-weight:700;color:#fff;letter-spacing:-.2px}
+.bsub{font-size:11px;color:#8D9AB0;margin-top:1px}
+.hmeta{display:flex;gap:6px;flex-wrap:wrap}
+.htag{padding:5px 11px;border-radius:6px;font-size:11px;font-weight:600;color:#8D9AB0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.htag-s{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Nav */
+.nav{display:flex;overflow-x:auto;scrollbar-width:none;border-top:1px solid rgba(255,255,255,.08)}
+.nav::-webkit-scrollbar{display:none}
+.nb{padding:11px 16px;font-size:12px;font-weight:500;color:#8D9AB0;background:transparent;border:none;cursor:pointer;border-bottom:2px solid transparent;display:flex;align-items:center;gap:6px;white-space:nowrap;font-family:inherit;transition:all .15s}
+.nb:hover{color:rgba(255,255,255,.8);background:rgba(255,255,255,.05)}
+.nb.active{color:#fff;border-bottom-color:var(--blue)}
+.pn{background:rgba(255,255,255,.1);color:#8D9AB0;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:700}
+.nb.active .pn{background:var(--blue);color:#fff}
+
+/* Layout */
+main{max-width:1480px;margin:0 auto;padding:24px 32px}
+.page{display:none;animation:fi .25s ease}
+.page.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.ph{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.ph h2{font-size:21px;font-weight:700;letter-spacing:-.4px}
+.ph p{font-size:12px;color:var(--ts);margin-top:3px}
+
+/* Grid */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:18px}
+.fr{display:flex;gap:16px;margin-bottom:18px}
+.f1{flex:1;min-width:0}
+.f2{flex:2;min-width:0}
+
+/* KPI */
+.kpi{background:var(--surface);padding:16px 18px;border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh-xs);transition:box-shadow .2s}
+.kpi:hover{box-shadow:var(--sh-sm)}
+.kv{font-size:25px;font-weight:700;color:var(--blue);line-height:1;margin-bottom:5px}
+.kl{font-size:12px;font-weight:600;margin-bottom:6px}
+.km{font-size:11px;color:var(--ts);line-height:1.5}
+
+/* Panel */
+.panel{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh-xs);padding:18px 20px;margin-bottom:18px}
+.ph2{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.pt{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+
+/* Badge */
+.badge{padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600}
+.bb{background:var(--blue-l);color:var(--blue-d)}
+.bg{background:var(--green-l);color:var(--green-d)}
+.bo{background:var(--orange-l);color:#9B5C00}
+.br{background:var(--red-l);color:var(--red-d)}
+.bs{background:var(--g7);color:var(--g3)}
+
+/* Alert */
+.al{border-radius:var(--r);padding:14px 18px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px;border-left:3px solid var(--blue);background:var(--blue-l)}
+.al.ok{background:var(--green-l);border-color:var(--green-d)}
+.al.warn{background:var(--orange-l);border-color:var(--orange)}
+.al.err{background:var(--red-l);border-color:var(--red-d)}
+.al.neutral{background:var(--g7);border-color:var(--g4)}
+.al svg{width:17px;height:17px;flex-shrink:0;margin-top:2px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.al.ok svg{stroke:var(--green-d)}.al.warn svg{stroke:#9B5C00}.al.err svg{stroke:var(--red-d)}.al.neutral svg{stroke:var(--g4)}
+.al h4{font-size:13px;font-weight:600;margin-bottom:5px}
+.al p,.al li{font-size:12px;color:var(--ts);line-height:1.7}
+.al ul{padding-left:16px}.al li{margin-bottom:2px}
+
+/* Gauge */
+.gw{position:relative;width:200px;height:200px;margin:8px auto}
+.gw svg{transform:rotate(-90deg)}
+.gb{fill:none;stroke:var(--g6);stroke-width:14}
+.gp{fill:none;stroke:var(--blue);stroke-width:14;stroke-linecap:round;stroke-dasharray:534;stroke-dashoffset:534;transition:stroke-dashoffset 1.8s cubic-bezier(.4,0,.2,1)}
+.gc{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.gv{font-size:44px;font-weight:700;line-height:1;color:var(--text)}
+.gl{font-size:11px;color:var(--ts);margin-top:3px}
+.gs{display:inline-block;margin-top:7px;padding:4px 11px;border-radius:6px;font-size:11px;font-weight:600;background:var(--blue-l);color:var(--blue-d)}
+
+/* Map */
+.mbox{border-radius:var(--r);overflow:hidden;border:1px solid var(--border)}
+.mbox-sm{height:340px}
+.mbox-md{height:420px}
+.mbox-lg{height:470px}
+.mbox > div{height:100%!important;width:100%!important}
+.mleg{display:flex;flex-wrap:wrap;gap:9px;padding:9px 12px;background:var(--g7);border-top:1px solid var(--border)}
+.li{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--ts)}
+.ld{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2);flex-shrink:0}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl thead{background:var(--g7)}
+.tbl th{padding:8px 11px;text-align:left;font-size:10px;font-weight:700;color:var(--ts);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 11px;border-bottom:1px solid var(--border)}
+.tbl tbody tr:hover{background:var(--g8)}
+.tc{text-align:center!important}
+.tr{text-align:right!important}
+.tg{color:var(--green-d);font-weight:600}
+.tr2{color:var(--red-d);font-weight:600}
+.tb{color:var(--blue-d);font-weight:600}
+.to{color:#9B5C00;font-weight:600}
+
+/* SW */
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.swc{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:18px}
+.swc h3{font-size:13px;font-weight:700;margin-bottom:12px;color:var(--text)}
+.swc ul{list-style:none}
+.swc li{padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--ts);display:flex;gap:8px;align-items:flex-start}
+.swc li:last-child{border:none}
+.swc li::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:6px}
+.sws li::before{background:var(--green-d)}
+.sww li::before{background:var(--red-d)}
+
+/* Chart */
+.ch{min-height:300px;width:100%}
+.chl{min-height:370px;width:100%}
+
+/* Quellen */
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qi{padding:13px 15px;background:var(--g7);border-radius:var(--r-sm);border-left:3px solid var(--blue)}
+.qi strong{display:block;font-size:12px;margin-bottom:3px}
+.qi p{font-size:11px;color:var(--ts);line-height:1.5}
+
+footer{background:var(--g1);color:var(--g4);padding:20px 32px;text-align:center;margin-top:32px}
+footer p{font-size:11px;line-height:1.8}
+footer strong{color:var(--g5)}
+
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.g3{grid-template-columns:repeat(2,1fr)}.fr{flex-direction:column}}
+@media(max-width:700px){.g4,.g3,.g2{grid-template-columns:1fr}.sw,.qg{grid-template-columns:1fr}main{padding:14px 16px}}
+</style>
+</head>
+<body>
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-top">
+    <div class="brand">
+      <div class="bmark"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+      <div>
+        <div class="bname">BOCHUM-WEITMAR &mdash; Standortanalyse Tagespflege</div>
+        <div class="bsub">H&uuml;ttenstra&szlig;e &middot; 44795 Bochum &middot; Stadtbezirk S&uuml;dwest &middot; Weitmar &amp; Wiemelhausen</div>
+      </div>
+    </div>
+    <div class="hmeta">
+      <div class="htag">Mai 2026</div>
+      <div class="htag">Bochum-S&uuml;dwest</div>
+      <div class="htag">Weitmar &middot; Wiemelhausen</div>
+      <div class="htag htag-s">Score 77 / 100</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nb active" onclick="sp(1)"><span class="pn">01</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Executive Summary</button>
+    <button class="nb" onclick="sp(2)"><span class="pn">02</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Standort &amp; Lage</button>
+    <button class="nb" onclick="sp(3)"><span class="pn">03</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Demografie &amp; Sozialraum</button>
+    <button class="nb" onclick="sp(4)"><span class="pn">04</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" x2="6" y1="1" y2="4"/><line x1="10" x2="10" y1="1" y2="4"/><line x1="14" x2="14" y1="1" y2="4"/></svg>Pflegemarkt</button>
+    <button class="nb" onclick="sp(5)"><span class="pn">05</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>Wettbewerb</button>
+    <button class="nb" onclick="sp(6)"><span class="pn">06</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9.4a4 4 0 1 1 0 5.2M15 9H9M15 12H9"/></svg>Preise &amp; Finanzierung</button>
+    <button class="nb" onclick="sp(7)"><span class="pn">07</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="1" x2="7" y1="14" y2="14"/><line x1="9" x2="15" y1="8" y2="8"/><line x1="17" x2="23" y1="16" y2="16"/></svg>Gesamtbewertung</button>
+    <button class="nb" onclick="sp(8)"><span class="pn">08</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>Quellen</button>
+  </nav>
+</header>
+<main>
+<!-- PAGE 1: EXECUTIVE SUMMARY -->
+<section class="page active" id="p1">
+  <div class="ph"><h2>Executive Summary</h2><p>Gesamtbewertung Tagespflege-Standort H&uuml;ttenstra&szlig;e, 44795 Bochum-Weitmar / Wiemelhausen</p></div>
+
+  <div class="al ok">
+    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div><h4>Investitionsempfehlung: Positiv &mdash; differenzierte Positionierung erforderlich</h4>
+    <p>Der Standort H&uuml;ttenstra&szlig;e verf&uuml;gt &uuml;ber einen messbaren Nachfragepool ohne Vergleich in Bochum: Die <strong>Vivawest-Seniorenwohnanlage Gl&uuml;cksburger Stra&szlig;e</strong> (214 Einheiten, ~1 km) ist die gr&ouml;&szlig;te zusammenh&auml;ngende Seniorenwohnanlage im Ruhrgebiet. Ab 2027 entsteht mit &bdquo;Leben am Park&ldquo; (&gt;200 WE, Seniorenkonzept) direkt an der H&uuml;ttenstra&szlig;e strukturelle Nachfragesteigerung. Die Pflegelotse-Recherche (Mai 2026) identifiziert <strong>drei Wettbewerber im 3-km-Radius</strong> &mdash; darunter den bisher nicht erfassten <strong>Anbieter Rombacher Tor</strong> (PLZ 44795, 36 Pl&auml;tze, g&uuml;nstigste Preise). Klare Preispositionierung und Differenzierung sind zwingend.</p></div>
+  </div>
+
+  <div class="fr">
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Gesamtscore</div></div>
+        <div class="gw">
+          <svg width="200" height="200" viewBox="0 0 200 200">
+            <circle class="gb" cx="100" cy="100" r="85"/>
+            <circle class="gp" id="gp" cx="100" cy="100" r="85"/>
+          </svg>
+          <div class="gc"><div class="gv" id="gn">0</div><div class="gl">von 100 Punkten</div><div class="gs">Gut</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="f2">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Bewertungsdimensionen</div><span class="badge bb">5 Dimensionen &middot; gewichtet</span></div>
+        <div id="ch-polar" class="ch"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3" style="margin-bottom:18px">
+    <div class="panel" style="border-top:3px solid var(--green-d);margin-bottom:0">
+      <div style="font-size:10px;font-weight:700;color:var(--green-d);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px">St&auml;rkstes Asset</div>
+      <div style="font-size:28px;font-weight:700;line-height:1;color:var(--text)">214 WE</div>
+      <div style="font-size:11px;color:var(--ts);margin-top:5px">Vivawest Gl&uuml;cksburger Str. &mdash; gr&ouml;&szlig;te Seniorenwohnanlage Ruhrgebiet, ~1 km, Sofort-Einzugspool PG 1&ndash;3</div>
+    </div>
+    <div class="panel" style="border-top:3px solid var(--blue);margin-bottom:0">
+      <div style="font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px">Strukturelle Perspektive</div>
+      <div style="font-size:28px;font-weight:700;line-height:1;color:var(--text)">&gt;200 WE</div>
+      <div style="font-size:11px;color:var(--ts);margin-top:5px">&bdquo;Leben am Park&ldquo; direkt an der H&uuml;ttenstra&szlig;e &mdash; B-Plan rechtskr&auml;ftig 05.02.2026, Baubeginn 2027, Seniorenkonzept &bdquo;lively&ldquo;</div>
+    </div>
+    <div class="panel" style="border-top:3px solid var(--orange);margin-bottom:0">
+      <div style="font-size:10px;font-weight:700;color:#9B5C00;text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px">Kritischer Faktor</div>
+      <div style="font-size:28px;font-weight:700;line-height:1;color:var(--text)">3 Wettbew.</div>
+      <div style="font-size:11px;color:var(--ts);margin-top:5px">Im 3-km-Radius. Neu identifiziert: Rombacher Tor (44795, 36 Pl., g&uuml;nstigster Anbieter im Markt). Differenzierung zwingend.</div>
+    </div>
+  </div>
+
+  <div class="g4">
+    <div class="kpi"><div class="kv">47.430</div><div class="kl">EW Einzugsgebiet</div><div class="km">Weitmar 28.776 + Wiemelhausen 18.654</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--green-d)">~15.500</div><div class="kl">Personen 60+ im EZG</div><div class="km">Weitmar 32,8% + Wiemelhausen 32,6% &mdash; je +3,5 Pkt. &uuml;ber Bochum-Schnitt 29,3%</div></div>
+    <div class="kpi"><div class="kv">88&ndash;114&euro;</div><div class="kl">Marktpreise PG3 / Tag</div><div class="km">G&uuml;nstigster: Rombacher Tor 88,56&euro; &middot; Teuerster: Diakonie Stiepel 114,05&euro; (Pflegelotse Mai 2026)</div></div>
+    <div class="kpi"><div class="kv">4,9%</div><div class="kl">ALQ Wiemelhausen</div><div class="km">Niedrigste Quote im EZG &mdash; deutlich unter Bochum-Schnitt 8,9% &rarr; bessere Eigenanteilsf&auml;higkeit</div></div>
+  </div>
+</section>
+
+<!-- PAGE 2: STANDORT -->
+<section class="page" id="p2">
+  <div class="ph"><h2>Standort &amp; Lage</h2><p>H&uuml;ttenstra&szlig;e &middot; 44795 Bochum &middot; Stadtbezirk S&uuml;dwest (Bezirk 6) &middot; Weitmar &amp; Wiemelhausen</p></div>
+  <div class="g4">
+    <div class="kpi"><div class="kv">51.467&deg;&thinsp;N</div><div class="kl">Koordinaten</div><div class="km">7.200&deg;&thinsp;O &middot; Weitmar / Wiemelhausen &middot; PLZ 44795</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--green-d)">Iduna-Park</div><div class="kl">Direkt angrenzend</div><div class="km">St&auml;dtische Gr&uuml;nfl&auml;che unmittelbar am Standort + Springorumtrasse fu&szlig;l&auml;ufig</div></div>
+    <div class="kpi"><div class="kv">U35 + 308/318</div><div class="kl">ÖPNV-Anbindung</div><div class="km">U-Bahn fu&szlig;l&auml;ufig &middot; Stra&szlig;enbahn Hattinger Str. &middot; S-Bahn im Nahbereich &middot; A448 ca. 3 Min.</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--green-d)">B-Plan&#10003;</div><div class="kl">Baurecht gesichert</div><div class="km">Nr. 1034 (West) + 1035 (Ost) &mdash; Satzungsbeschluss 05.02.2026. Altlasten bereinigt (Landmarken AG).</div></div>
+  </div>
+  <div class="fr">
+    <div class="f2">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Standortkarte Bochum-Weitmar</div><span class="badge bb">OpenStreetMap</span></div>
+        <div class="mbox mbox-md" id="map-standort"></div>
+        <div class="mleg">
+          <div class="li"><div class="ld" style="background:#0A84FF"></div>Planstandort H&uuml;ttenstr.</div>
+          <div class="li"><div class="ld" style="background:#30D158"></div>Vivawest (214 WE)</div>
+          <div class="li"><div class="ld" style="background:#FF3B30"></div>DRK Tagespflege (~2,2 km)</div>
+          <div class="li"><div class="ld" style="background:#FF9F0A"></div>Rombacher Tor NEU (~2,6 km)</div>
+          <div class="li"><div class="ld" style="background:#32ADE6"></div>ÖPNV</div>
+        </div>
+      </div>
+    </div>
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Standort-Highlights</div></div>
+        <ul style="list-style:none">
+          <li style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--ts)"><strong style="color:var(--text)">Vivawest Gl&uuml;cksburger Str.</strong> (~1 km): 214 WE in 10 Geb&auml;uden &mdash; gr&ouml;&szlig;te Seniorenwohnanlage Ruhrgebiet, prim&auml;rer Einzugspool PG 1&ndash;3</li>
+          <li style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--ts)"><strong style="color:var(--text)">&bdquo;Leben am Park&ldquo;</strong>: B-Plan rechtskr&auml;ftig 05.02.2026, &gt;200 WE mit Seniorenkonzept, Baubeginn 2027 &mdash; strukturelles Nachfragewachstum</li>
+          <li style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--ts)">U-Bahn U35 + Stra&szlig;enbahn 308/318 + S-Bahn + A448 ~3 Min. &mdash; optimale Multimodalit&auml;t f&uuml;r Fahrdienst und Angeh&ouml;rige</li>
+          <li style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--ts)">REWE unmittelbar angrenzend (An der Landwehr) &mdash; Nahversorgung direkt am Standort</li>
+          <li style="padding:9px 0;font-size:12px;color:var(--ts)">Iduna-Park angrenzend + Springorumtrasse + Schlosspark Weitmar (~1,2 km) &mdash; hohe Aufenthaltsqualit&auml;t</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="ph2"><div class="pt">Risiken &amp; Pr&uuml;fpunkte</div><span class="badge bo">Pr&uuml;fen</span></div>
+        <div style="font-size:12px;color:var(--ts);line-height:1.8">
+          <p style="margin-bottom:8px"><strong style="color:var(--text)">Bergsenkungsgebiet:</strong> Generell f&uuml;r Weitmar / Ruhrgebiet. Historische N&auml;he zur Rombacher H&uuml;tte. Bodengutachten vor Baugenehmigung erforderlich.</p>
+          <p style="margin-bottom:8px"><strong style="color:var(--text)">BORIS NRW 2026:</strong> Projektgel&auml;nde 60 &euro;/m&sup2; (GI/SO) &middot; Wohnumfeld 380&ndash;410 &euro;/m&sup2; (Misch-/MFH).</p>
+          <p><strong style="color:var(--green-d)">Altlasten bereinigt</strong> (Landmarken AG &mdash; Voraussetzung f&uuml;r Baubeginn).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph2"><div class="pt">Stadtentwicklungsprojekt &bdquo;Leben am Park&ldquo; &mdash; direkt an der H&uuml;ttenstra&szlig;e</div><span class="badge bb">Ab 2027</span></div>
+    <div class="g2" style="margin-bottom:0">
+      <table class="tbl">
+        <tbody>
+          <tr><td style="font-weight:600">Lage</td><td>H&uuml;ttenstra&szlig;e / An der Landwehr &mdash; ehem. Laupenmühlen Druckerei (ca. 17.000 m&sup2;)</td></tr>
+          <tr><td style="font-weight:600">Wohneinheiten</td><td>&gt;200 Wohnungen in 5 Mehrfamilienh&auml;usern</td></tr>
+          <tr><td style="font-weight:600">Wohnmix</td><td>Klassisch + mind. 30% &ouml;ffentl. gef&ouml;rdert + seniorengerecht</td></tr>
+          <tr><td style="font-weight:600">Seniorenkonzept</td><td>Partner <strong>&bdquo;lively&ldquo;</strong> &mdash; spezifisches Seniorenangebot</td></tr>
+          <tr><td style="font-weight:600">B-Plan</td><td>Nr. 1034 (West) + 1035 (Ost) &mdash; Satzungsbeschluss <strong>05.02.2026</strong></td></tr>
+          <tr><td style="font-weight:600">Zeitplan</td><td>Bauantrag bis Sommer 2026 &middot; Baubeginn <strong>Anfang 2027</strong></td></tr>
+        </tbody>
+      </table>
+      <div class="al ok" style="margin-bottom:0">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+        <div><h4>Strategische Relevanz</h4><p>Ab 2027/28 entsteht direkt an der H&uuml;ttenstra&szlig;e ein Quartier mit seniorengerechten Wohnungen als explizitem Konzept. First-Mover-Vorteil: Pr&auml;senz vor Einzug der ersten Bewohner sichert Bindungen, bevor Alternativen gesucht werden. Zus&auml;tzlich: Schlossstra&szlig;e Weitmar (270&ndash;300 WE in Planung).</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 3: DEMOGRAFIE -->
+<section class="page" id="p3">
+  <div class="ph"><h2>Demografie &amp; Sozialraum</h2><p>Weitmar + Wiemelhausen &mdash; Bev&ouml;lkerungsstruktur und sozialer Kontext &middot; Stand 31.12.2024</p></div>
+  <div class="g4">
+    <div class="kpi"><div class="kv">47.430</div><div class="kl">EW Einzugsgebiet</div><div class="km">Weitmar 28.776 + Wiemelhausen 18.654</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--green-d)">32,7%</div><div class="kl">&Oslash; Altenquote 60+ EZG</div><div class="km">Weitmar 32,8% / Wiemelhausen 32,6% &mdash; je +3,5 Pkt. &uuml;ber Bochum-Schnitt</div></div>
+    <div class="kpi"><div class="kv">11,5%</div><div class="kl">&Oslash; Ausl&auml;nderanteil</div><div class="km">vs. Bochum &Oslash; 17,0% &mdash; niedriger Ausländeranteil verst&auml;rkt Alterungseffekt</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--green-d)">4,9%</div><div class="kl">ALQ Wiemelhausen</div><div class="km">Niedrigste Quote im EZG &mdash; deutlich unter Bochum &Oslash; 8,9%</div></div>
+  </div>
+  <div class="fr">
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Sozialraumkarte &mdash; Weitmar &amp; Wiemelhausen</div><span class="badge bb">Demografischer Kontext</span></div>
+        <div class="mbox mbox-sm" id="map-demo"></div>
+        <div class="mleg">
+          <div class="li"><div class="ld" style="background:#0A84FF;opacity:.5;border-radius:2px;height:8px;width:18px"></div>Weitmar (32,8% Altenquote)</div>
+          <div class="li"><div class="ld" style="background:#32ADE6;opacity:.5;border-radius:2px;height:8px;width:18px"></div>Wiemelhausen (32,6%, ALQ 4,9%)</div>
+          <div class="li"><div class="ld" style="background:#30D158"></div>Vivawest Seniorenwohnanlage</div>
+          <div class="li"><div class="ld" style="background:#FF9F0A"></div>Seniorenbüro Südwest</div>
+        </div>
+      </div>
+    </div>
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Kerndaten im Vergleich</div></div>
+        <table class="tbl">
+          <thead><tr><th>Indikator</th><th>Weitmar</th><th>Wiemelh.</th><th>Bochum &Oslash;</th></tr></thead>
+          <tbody>
+            <tr><td>Einwohner</td><td><strong>28.776</strong></td><td><strong>18.654</strong></td><td>375.625</td></tr>
+            <tr><td><strong>Altenquote 60+</strong></td><td class="tg">32,8%</td><td class="tg">32,6%</td><td>29,3%</td></tr>
+            <tr><td>Minderj&auml;hrige</td><td>14,5%</td><td>12,7%</td><td>15,2%</td></tr>
+            <tr><td><strong>Ausl&auml;nderanteil</strong></td><td>11,0%</td><td>12,0%</td><td>17,0%</td></tr>
+            <tr><td><strong>Arbeitslosigkeit</strong></td><td>7,3%</td><td class="tg">4,9%</td><td>8,9%</td></tr>
+            <tr><td>60+ absolut (Est.)</td><td class="tg">~9.438</td><td class="tg">~6.087</td><td>&mdash;</td></tr>
+          </tbody>
+        </table>
+        <div style="padding:9px 11px;background:var(--g7);border-radius:var(--r-sm);margin-top:10px;font-size:11px;color:var(--ts)">Komb. 60+-Potenzial EZG: <strong style="color:var(--green-d)">~15.525 Personen</strong>. Weitmar-Mark: h&ouml;chster Altenquotient im Stadtbezirk S&uuml;dwest (Handlungsplan Leben im Alter 2025&ndash;2030).</div>
+      </div>
+      <div class="panel">
+        <div class="ph2"><div class="pt">60+-Verteilung EZG</div></div>
+        <div id="ch-age-pie" class="ch"></div>
+      </div>
+    </div>
+  </div>
+  <div class="fr">
+    <div class="f2">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Stadtteilvergleich Kernindikatoren</div><span class="badge bs">Stand 2024</span></div>
+        <div id="ch-demo" class="chl"></div>
+      </div>
+    </div>
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Senioren-Infrastruktur</div></div>
+        <table class="tbl">
+          <thead><tr><th>Einrichtung</th><th>Kapazit&auml;t</th><th>Relevanz</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Vivawest Gl&uuml;cksburger Str.</strong></td><td class="tg"><strong>214 WE</strong></td><td><span class="badge bg">Prim&auml;rpool</span></td></tr>
+            <tr><td>Bergmannsheil (BG-Uniklinikum)</td><td>&Uuml;berregional</td><td><span class="badge bb">Zuweiser</span></td></tr>
+            <tr><td>DRV Knappschaft</td><td>Gro&szlig;arbeitgeber</td><td><span class="badge bs">Multiplikator</span></td></tr>
+            <tr><td>Matthias-Claudius-Haus</td><td>Station&auml;r</td><td><span class="badge bs">Kooperation</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 4: PFLEGEMARKT -->
+<section class="page" id="p4">
+  <div class="ph"><h2>Pflegemarkt Bochum</h2><p>Gesamtst&auml;dtische Marktlage, Versorgungsl&uuml;cken und kommunaler Handlungsbedarf</p></div>
+  <div class="g4">
+    <div class="kpi"><div class="kv">25.600</div><div class="kl">Pflegebed&uuml;rftige Bochum</div><div class="km">+11,6% seit 2021 in nur 2 Jahren (IT.NRW 2023)</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--red-d)">Faktor 2</div><div class="kl">Unterversorgung TP</div><div class="km">1,5 Pl./100 PB vs. NRW-Soll 3&ndash;4 Pl./100 Pers. ab 80 J. (APG NRW)</div></div>
+    <div class="kpi"><div class="kv">397&ndash;398</div><div class="kl">TP-Pl&auml;tze Bochum</div><div class="km">in 20 Einrichtungen &mdash; Stadt Bochum: &bdquo;deutlich unterversorgt&ldquo;</div></div>
+    <div class="kpi"><div class="kv">2035 / 2049</div><div class="kl">Kommunaler Ausbauplan</div><div class="km">Stadt Bochum hat TP-Ausbau f&uuml;r beide Horizonte verbindlich festgeschrieben</div></div>
+  </div>
+  <div class="fr">
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Versorgungsstruktur Stadtbezirk S&uuml;dwest</div></div>
+        <div id="ch-vers" class="chl"></div>
+      </div>
+    </div>
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">NRW Pflegebedarf-Prognose bis 2050</div><span class="badge bb">IT.NRW PM 187/23</span></div>
+        <div id="ch-prog" class="chl"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph2"><div class="pt">Versorgungsmatrix Weitmar / Wiemelhausen</div></div>
+    <table class="tbl">
+      <thead><tr><th>Angebotstyp</th><th>Vorhanden</th><th>Einrichtungen</th><th>Bewertung</th></tr></thead>
+      <tbody>
+        <tr><td>Ambulante Pflegedienste</td><td class="tg">Ja</td><td>Mehrere im Einzugsgebiet</td><td><span class="badge bg">Gut</span></td></tr>
+        <tr><td>Vollstation&auml;re Pflege</td><td class="tg">Ja</td><td>Matthias-Claudius-Haus (Diakonie)</td><td><span class="badge bg">Vorhanden</span></td></tr>
+        <tr><td>Geriatrie / Krankenhaus</td><td class="tg">Ja</td><td>Bergmannsheil (BG-Uniklinikum) Wiemelhausen</td><td><span class="badge bb">Zuweiser</span></td></tr>
+        <tr><td>Seniorenbüro</td><td class="tg">Ja</td><td>SB S&uuml;dwest, Hattinger Str. 811</td><td><span class="badge bg">Gut</span></td></tr>
+        <tr style="background:var(--orange-l)"><td><strong>Tagespflege im 3-km-Umfeld</strong></td><td class="to">Teilw.</td><td>DRK 2,2 km + Rombacher Tor 2,6 km + Abendstern 2,8 km</td><td><span class="badge bo">3 Anbieter &le;3 km</span></td></tr>
+        <tr style="background:var(--red-l)"><td><strong>TP westl. Weitmar-Mark/Dahlhausen</strong></td><td class="tr2">Nein</td><td>Kein Anbieter in Richtung West &mdash; n&auml;chster &gt;6 km</td><td><span class="badge br">Strukturl&uuml;cke</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- PAGE 5: WETTBEWERB -->
+<section class="page" id="p5">
+  <div class="ph"><h2>Wettbewerb</h2><p>Alle Tagespflegeanbieter im Versorgungsgebiet &mdash; Quelle: Pflegelotse (vdek), Suchumkreis 5 km ab PLZ 44795, Mai 2026</p></div>
+  <div class="al err">
+    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+    <div><h4>Neuer Wettbewerber identifiziert &mdash; Wettbewerbsbild muss aktualisiert werden</h4>
+    <p>Pflegelotse Mai 2026 zeigt bisher nicht erfassten Anbieter: <strong>Tagespflege &bdquo;Rombacher Tor&ldquo;</strong>, Rombacher H&uuml;tte 10, <strong>44795 Bochum</strong> (gleiche PLZ), 36 Pl&auml;tze, 2,6 km Entfernung. Tagespreise 82,31&ndash;94,81 &euro; &mdash; <strong>g&uuml;nstigster Anbieter im gesamten 5-km-Radius</strong>. Gesamt im Umfeld jetzt: DRK 2,2 km + Rombacher Tor 2,6 km + Abendstern 2,8 km = 3 Wettbewerber unter 3 km.</p></div>
+  </div>
+  <div class="g4">
+    <div class="kpi"><div class="kv" style="color:var(--orange)">3</div><div class="kl">Wettbewerber &le;3 km</div><div class="km">DRK 2,2 km &middot; Rombacher Tor 2,6 km &middot; Abendstern 2,8 km</div></div>
+    <div class="kpi"><div class="kv">8</div><div class="kl">Anbieter gesamt &le;5 km</div><div class="km">Vollst&auml;ndige Pflegelotse-Suche PLZ 44795, 5 km Umkreis, Mai 2026</div></div>
+    <div class="kpi"><div class="kv">102,47&euro;</div><div class="kl">Markt-&Oslash; PG3 / Tag</div><div class="km">Aus 8 Anbietern im 5-km-Radius (ohne Investitionskosten, Pflegelotse)</div></div>
+    <div class="kpi"><div class="kv">36</div><div class="kl">Pl&auml;tze Rombacher Tor</div><div class="km">Gr&ouml;&szlig;ter Einzelanbieter im Nahbereich &mdash; budget-positioniert, gleiche PLZ</div></div>
+  </div>
+  <div class="fr">
+    <div class="f2">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Wettbewerbskarte</div><span class="badge bs">Pflegelotse-Daten Mai 2026</span></div>
+        <div class="mbox mbox-lg" id="map-wett"></div>
+        <div class="mleg">
+          <div class="li"><div class="ld" style="background:#0A84FF"></div>Planstandort</div>
+          <div class="li"><div class="ld" style="background:#FF3B30"></div>DRK Bochum (2,2 km)</div>
+          <div class="li"><div class="ld" style="background:#FF9F0A"></div>Rombacher Tor NEU (2,6 km)</div>
+          <div class="li"><div class="ld" style="background:#FF6B35"></div>Abendstern (2,8 km)</div>
+          <div class="li"><div class="ld" style="background:#8E8E93"></div>Weitere Anbieter 3&ndash;5 km</div>
+          <div class="li"><div class="ld" style="background:#30D158"></div>Vivawest (Einzugspool)</div>
+        </div>
+      </div>
+    </div>
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Schl&uuml;ssel-Multiplikatoren</div></div>
+        <div style="font-size:12px;color:var(--ts)">
+          <div style="padding:9px 0;border-bottom:1px solid var(--border)"><div style="font-weight:700;color:var(--blue);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px">Seniorenbüro S&uuml;dwest</div>Hattinger Str. 811 &middot; Tel. 0234 58868555 &middot; Mo+Mi 10&ndash;12, Do 14&ndash;16 Uhr &mdash; wichtigster Erstanlauf-Multiplikator</div>
+          <div style="padding:9px 0;border-bottom:1px solid var(--border)"><div style="font-weight:700;color:var(--green-d);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px">Vivawest Wohnen</div>Direktpartnerschaft Hausverwaltung / Sozialdienst &rarr; Bekanntmachung bei Einzug</div>
+          <div style="padding:9px 0;border-bottom:1px solid var(--border)"><div style="font-weight:700;color:var(--teal);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px">Bergmannsheil (BG-Uniklinikum)</div>Entlassungsmanagement als Zuweiser &mdash; &uuml;berregionaler Klinikstandort Wiemelhausen</div>
+          <div style="padding:9px 0;border-bottom:1px solid var(--border)"><div style="font-weight:700;color:var(--orange);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px">lively (Seniorenkonzept &bdquo;Leben am Park&ldquo;)</div>Kooperation vor Einzug 2027/28 sichert Sichtbarkeit von Beginn an</div>
+          <div style="padding:9px 0"><div style="font-weight:700;color:var(--g3);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px">DRV Knappschaft Wiemelhausen</div>Gro&szlig;er Arbeitgeber &rarr; betriebliche Pflegeberatung f&uuml;r Angeh&ouml;rige</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph2"><div class="pt">Vollst&auml;ndige Wettbewerbs&uuml;bersicht</div><span class="badge bs">Pflegelotse Mai 2026 &middot; 8 Treffer im 5-km-Radius</span></div>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Einrichtung</th><th>Adresse</th><th>PLZ</th><th class="tc">Entf.</th><th class="tc">Pl&auml;tze</th><th class="tc">PG2</th><th class="tc">PG3</th><th class="tc">PG5</th><th>Segment</th></tr></thead>
+      <tbody>
+        <tr style="background:var(--red-l)"><td>1</td><td><strong>DRK Bochum</strong></td><td>An der Holtbr&uuml;gge 2&ndash;6</td><td>44795</td><td class="tc"><strong>2,2 km</strong></td><td class="tc">18</td><td class="tc">97,47&euro;</td><td class="tc">104,59&euro;</td><td class="tc">111,70&euro;</td><td><span class="badge br">Direktkonkurrenz</span></td></tr>
+        <tr style="background:var(--orange-l)"><td>2</td><td><strong>TP Rombacher Tor</strong>&nbsp;<span class="badge bo" style="font-size:9px">NEU</span></td><td>Rombacher H&uuml;tte 10</td><td>44795</td><td class="tc"><strong>2,6 km</strong></td><td class="tc">36</td><td class="tc tg">85,43&euro;</td><td class="tc tg">88,56&euro;</td><td class="tc tg">94,81&euro;</td><td><span class="badge bo">Budget &middot; G&uuml;nstigster</span></td></tr>
+        <tr style="background:var(--orange-l)"><td>3</td><td>TP Abendstern</td><td>Wattenscheider Hellweg 155</td><td>44867</td><td class="tc">2,8 km</td><td class="tc">18</td><td class="tc">98,07&euro;</td><td class="tc">101,75&euro;</td><td class="tc">109,11&euro;</td><td><span class="badge bo">Naher Wettbew.</span></td></tr>
+        <tr><td>4</td><td>Maxi Pflege (Hattingen)</td><td>Auf dem Haidchen 38</td><td>45527</td><td class="tc">4,1 km</td><td class="tc">15</td><td class="tc">86,24&euro;</td><td class="tc">89,24&euro;</td><td class="tc">95,23&euro;</td><td><span class="badge bs">Hattingen</span></td></tr>
+        <tr><td>5</td><td>Diakonie Kirchviertel</td><td>Am Bleckmannshof 19</td><td>44799</td><td class="tc">4,5 km</td><td class="tc">17</td><td class="tc">105,80&euro;</td><td class="tc">109,67&euro;</td><td class="tc">117,42&euro;</td><td><span class="badge bb">Premium &middot; NEU 06/2025</span></td></tr>
+        <tr><td>6</td><td>Diakonie Kronenhöfe</td><td>Kronenstre. 41</td><td>44789</td><td class="tc">4,6 km</td><td class="tc">20</td><td class="tc">109,66&euro;</td><td class="tc">113,67&euro;</td><td class="tc">121,70&euro;</td><td><span class="badge bb">Premium</span></td></tr>
+        <tr><td>7</td><td>DRK Essen</td><td>Dahlhauser Str. 252</td><td>45279</td><td class="tc">4,6 km</td><td class="tc">18</td><td class="tc">94,89&euro;</td><td class="tc">98,19&euro;</td><td class="tc">104,77&euro;</td><td><span class="badge bs">Essen</span></td></tr>
+        <tr><td>8</td><td>Diakonie Stiepel</td><td>Kemnader Str. 311</td><td>44797</td><td class="tc">5,0 km</td><td class="tc">15</td><td class="tc">110,03&euro;</td><td class="tc">114,05&euro;</td><td class="tc">122,10&euro;</td><td><span class="badge bb">Premium</span></td></tr>
+      </tbody>
+    </table>
+    <div style="padding:9px 11px;background:var(--g7);border-radius:0 0 var(--r) var(--r);font-size:11px;color:var(--ts)">Alle Preise ohne Investitionskosten. Quelle: Pflegelotse (vdek), Abfrage Mai 2026, 5 km ab PLZ 44795.</div>
+  </div>
+</section>
+
+<!-- PAGE 6: PREISE -->
+<section class="page" id="p6">
+  <div class="ph"><h2>Preise &amp; Finanzierung</h2><p>Marktpreise Pflegelotse (Mai 2026) &middot; SGB XI Kassenleistungen 2025 &middot; Preispositionierungsempfehlung</p></div>
+  <div class="g4">
+    <div class="kpi"><div class="kv">88&ndash;114&euro;</div><div class="kl">Tagespreisband PG3</div><div class="km">G&uuml;nstigster: Rombacher Tor 88,56&euro; &middot; Teuerster: Stiepel 114,05&euro;</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--blue)">102,47&euro;</div><div class="kl">Markt-&Oslash; PG3</div><div class="km">Aus 8 Anbietern im 5-km-Radius (ohne Investitionskosten)</div></div>
+    <div class="kpi"><div class="kv">1.357&euro;</div><div class="kl">Kassensatz PG3 / Monat</div><div class="km">~62&euro;/Tag (22 Tage). Ab 07/2025: 3.539&euro;/Jahr kombiniert KZP+VP f&uuml;r PG 2&ndash;5.</div></div>
+    <div class="kpi"><div class="kv" style="color:var(--green-d)">Stabil</div><div class="kl">Eigenanteilsf&auml;higkeit</div><div class="km">Wiemelhausen ALQ 4,9% &mdash; kaufkr&auml;ftigeres Milieu als Stadtdurchschnitt</div></div>
+  </div>
+  <div class="fr">
+    <div class="f2">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Preisvergleich aller Wettbewerber &mdash; PG 1 bis PG 5</div><span class="badge bb">Pflegelotse Mai 2026</span></div>
+        <div id="ch-preise" class="chl"></div>
+      </div>
+    </div>
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">SGB XI Sachleistungen Tagespflege 2025</div></div>
+        <table class="tbl">
+          <thead><tr><th>Pflegegrad</th><th class="tr">Kasse / Monat</th><th class="tr">~Tagessatz (22 T.)</th></tr></thead>
+          <tbody>
+            <tr><td>PG 1</td><td class="tr">0 &euro;</td><td class="tr">&mdash;</td></tr>
+            <tr><td><strong>PG 2</strong></td><td class="tr tb"><strong>721 &euro;</strong> (+32&euro; 2024)</td><td class="tr">~33 &euro;/Tag</td></tr>
+            <tr><td><strong>PG 3</strong></td><td class="tr tb"><strong>1.357 &euro;</strong></td><td class="tr">~62 &euro;/Tag</td></tr>
+            <tr><td>PG 4</td><td class="tr">1.685 &euro;</td><td class="tr">~77 &euro;/Tag</td></tr>
+            <tr><td>PG 5</td><td class="tr">2.085 &euro;</td><td class="tr">~95 &euro;/Tag</td></tr>
+          </tbody>
+        </table>
+        <div class="al warn" style="margin-top:12px;margin-bottom:0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2a2.3 2.3 0 1 0-3-3Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/></svg>
+          <div><h4>Preispositionierungs-Empfehlung</h4>
+          <p>Markt-&Oslash; PG3: 102,47&euro;. Empfohlenes Einstiegssegment: <strong>95&ndash;108&euro;/Tag (PG3)</strong> &mdash; &uuml;ber Budget-Segment (Rombacher Tor 88,56&euro;), im Bereich DRK (104,59&euro;), unterhalb Diakonie-Premium (109+&euro;). Klare Differenzierung: bessere Qualit&auml;t als Budget, g&uuml;nstiger als Diakonie-Premium.</p></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph2"><div class="pt">Marktsegment-&Uuml;bersicht</div></div>
+        <table class="tbl">
+          <thead><tr><th>Segment</th><th>Anbieter</th><th class="tr">PG3 Preis</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge bg">Budget</span></td><td>Rombacher Tor, Maxi Pflege</td><td class="tr tg">88&ndash;89&euro;</td></tr>
+            <tr><td><span class="badge bs">Mid</span></td><td>DRK Essen, Abendstern, DRK Bochum</td><td class="tr">98&ndash;105&euro;</td></tr>
+            <tr style="background:var(--blue-l)"><td><span class="badge bb">Empfehlung</span></td><td>Neueinstieg H&uuml;ttenstra&szlig;e</td><td class="tr tb"><strong>~95&ndash;108&euro;</strong></td></tr>
+            <tr><td><span class="badge bo">Premium</span></td><td>Diakonie (Kirchviertel, Kronenhöfe, Stiepel)</td><td class="tr to">109&ndash;114&euro;</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 7: GESAMTBEWERTUNG -->
+<section class="page" id="p7">
+  <div class="ph"><h2>Gesamtbewertung</h2><p>St&auml;rken-Schw&auml;chen-Profil und Investitionsempfehlung &mdash; Tagespflege H&uuml;ttenstra&szlig;e, Bochum-Weitmar</p></div>
+  <div class="fr">
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Bewertungsradar</div></div>
+        <div id="ch-radar" class="chl"></div>
+      </div>
+    </div>
+    <div class="f1">
+      <div class="panel">
+        <div class="ph2"><div class="pt">Scoring-Dimensionen</div></div>
+        <table class="tbl">
+          <thead><tr><th>Dimension</th><th class="tc">Score</th><th class="tc">Gewicht</th><th class="tc">Gewichtet</th></tr></thead>
+          <tbody>
+            <tr><td>Demografisches Potenzial</td><td class="tc tb"><strong>7,5 / 10</strong></td><td class="tc">35%</td><td class="tc"><strong>26,3</strong></td></tr>
+            <tr><td>Versorgungssituation</td><td class="tc tb"><strong>7,5 / 10</strong></td><td class="tc">30%</td><td class="tc"><strong>22,5</strong></td></tr>
+            <tr><td>Standortqualit&auml;t</td><td class="tc tb"><strong>8,5 / 10</strong></td><td class="tc">20%</td><td class="tc"><strong>17,0</strong></td></tr>
+            <tr><td>Wirtschaftl. Rahmenbedingungen</td><td class="tc tb"><strong>8,0 / 10</strong></td><td class="tc">10%</td><td class="tc"><strong>8,0</strong></td></tr>
+            <tr><td>Risikofaktoren</td><td class="tc tb"><strong>6,0 / 10</strong></td><td class="tc">5%</td><td class="tc"><strong>3,0</strong></td></tr>
+            <tr style="background:var(--blue-l)"><td colspan="3"><strong>Gesamtscore</strong></td><td class="tc" style="font-size:18px;font-weight:700;color:var(--blue-d)">77 / 100</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="sw">
+    <div class="swc sws" style="border-top:3px solid var(--green-d)">
+      <h3>St&auml;rken</h3>
+      <ul>
+        <li>Vivawest (214 WE, ~1 km): einzigartiger Sofort-Einzugspool &mdash; kein vergleichbares Asset in Bochum</li>
+        <li>&bdquo;Leben am Park&ldquo; (&gt;200 WE, Seniorenkonzept) direkt nebenan ab 2027 &mdash; strukturelles Nachfragewachstum vorprogrammiert</li>
+        <li>Wiemelhausen ALQ 4,9% &mdash; kaufkr&auml;ftigstes Milieu im EZG, &uuml;berdurchschnittliche Eigenanteilsf&auml;higkeit</li>
+        <li>B-Plan rechtskr&auml;ftig (05.02.2026), Altlasten bereinigt &mdash; kein baurechliches Verz&ouml;gerungsrisiko</li>
+        <li>Exzellente Multimodalit&auml;t: U35, Stra&szlig;enbahn 308/318, A448 ~3 Min., S-Bahn</li>
+        <li>Stadt Bochum hat TP-Ausbau kommunal f&uuml;r 2035 und 2049 festgeschrieben</li>
+        <li>Westlicher Versorgungsraum Weitmar-Mark / Dahlhausen strukturell ohne Tagespflege (&gt;6 km)</li>
+      </ul>
+    </div>
+    <div class="swc sww" style="border-top:3px solid var(--red-d)">
+      <h3>Risiken &amp; Schw&auml;chen</h3>
+      <ul>
+        <li><strong>Rombacher Tor</strong> (PLZ 44795, 2,6 km, 36 Pl., g&uuml;nstigster Anbieter): bisher nicht erfasst &mdash; aktive Preisdifferenzierung notwendig</li>
+        <li>DRK Bochum: 2,2 km, gleiche PLZ &mdash; direkte Einzugsgebiets-&Uuml;berschneidung</li>
+        <li>Diakonie Kirchviertel: seit Juni 2025 aktiv positioniert als &bdquo;erste TP im Bochumer S&uuml;den&ldquo;</li>
+        <li>Bergsenkungsgebiet (Rombacher H&uuml;tte) &mdash; Bodengutachten noch erforderlich</li>
+        <li>Kein AZAP-&auml;hnlicher Klinik-Cluster als unmittelbarer Zuweiser (Bergmannsheil = anderes Fachprofil)</li>
+        <li>Kein organisch gewachsener Vereins-/Kirchengemeindeanker wie in Linden-Dahlhausen</li>
+      </ul>
+    </div>
+  </div>
+  <div class="al ok" style="margin-top:16px">
+    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div><h4>Gesamtempfehlung: Positiv &mdash; mit klarer Preis- und Differenzierungsstrategie</h4>
+    <p>Der Standort H&uuml;ttenstra&szlig;e ist investitionsw&uuml;rdig. Die Vivawest-Seniorenwohnanlage (214 WE) stellt einen unmittelbaren Einzugspool ohne Parallele in Bochum dar. Das Quartier &bdquo;Leben am Park&ldquo; sichert strukturelles Nachfragewachstum ab 2027. <strong>Priorit&auml;t 1:</strong> Partnerschaft mit Vivawest-Hausverwaltung und lively vor Er&ouml;ffnung. <strong>Priorit&auml;t 2:</strong> Preispositionierung ~95&ndash;108&euro;/Tag (PG3) &mdash; &uuml;ber Budget-Segment, unterhalb Diakonie-Premium. <strong>Priorit&auml;t 3:</strong> Differenzierung &uuml;ber Fahrdienst-Radius westl. Weitmar-Mark/Dahlhausen. <strong>Priorit&auml;t 4:</strong> Bergbau-Bodengutachten sofort beauftragen.</p></div>
+  </div>
+</section>
+
+<!-- PAGE 8: QUELLEN -->
+<section class="page" id="p8">
+  <div class="ph"><h2>Datenquellen &amp; Methodik</h2><p>Stand Mai 2026</p></div>
+  <div class="qg">
+    <div class="qi"><strong>Wettbewerb &amp; Tagespreise</strong><p>Pflegelotse (vdek) &mdash; Suchabfrage Mai 2026, 5 km ab PLZ 44795 Bochum, Tagespflege. 8 Ergebnisse. Neu: Rombacher Tor, Rombacher H&uuml;tte 10, 44795 Bochum, 36 Pl&auml;tze. Preise ohne Investitionskosten.</p></div>
+    <div class="qi"><strong>Demografie</strong><p>IT.NRW Kommunalprofil; Wikipedia Weitmar / Wiemelhausen; Statistisches Jahrbuch Bochum 2024. Stand 31.12.2024.</p></div>
+    <div class="qi"><strong>Stadtentwicklung &amp; Baurecht</strong><p>Landmarken AG &bdquo;Leben am Park&ldquo;; B-Plan Nr. 1034 / 1035 Stadt Bochum (05.02.2026); BORIS NRW (01.01.2026).</p></div>
+    <div class="qi"><strong>Pflegemarkt</strong><p>IT.NRW Pflegestatistik (Tab. 22412-01i, 22411-02i); Seniorenwegweiser Bochum 9. Aufl. Aug. 2025; Handlungsplan &bdquo;Leben im Alter 2025&ndash;2030&ldquo; Stadt Bochum.</p></div>
+    <div class="qi"><strong>Finanzierung SGB XI</strong><p>&sect; 41 SGB XI 2025; GKV Spitzenverband; Gemeinsamer Jahresbetrag &sect; 40/42 SGB XI ab 01.07.2025 (3.539&euro;/Jahr PG 2&ndash;5).</p></div>
+    <div class="qi"><strong>Karten &amp; ÖPNV</strong><p>OpenStreetMap &copy; Mitwirkende; Leaflet.js 1.9.4; BOGESTRA Liniennetz 2026 (U35, 308, 318). Koordinaten: 51.4666&deg;&thinsp;N, 7.1995&deg;&thinsp;O.</p></div>
+  </div>
+  <div class="al neutral" style="margin-top:14px">
+    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+    <div><h4>Methodik</h4><p>Scoring: 5 Dimensionen (Demografie 35%, Versorgung 30%, Standort 20%, Wirtschaft 10%, Risiken 5%) &rarr; Gesamtscore 77/100. Markt-&Oslash; PG3 = 102,47&euro; aus 8 Pflegelotse-Ergebnissen. Datenstand: Demografie 31.12.2024 &middot; Pflegestatistik 15.12.2023 &middot; Wettbewerb/Preise Mai 2026 &middot; B-Plan 05.02.2026 &middot; BORIS 01.01.2026.</p></div>
+  </div>
+</section>
+</main>
+<footer>
+  <p><strong>BOCHUM-WEITMAR &mdash; Standortanalyse Tagespflege &mdash; H&uuml;ttenstra&szlig;e 44795</strong></p>
+  <p>Score 77/100 &middot; Weitmar + Wiemelhausen &middot; Stadtbezirk S&uuml;dwest &middot; Mai 2026 &middot; roberto.bonavita</p>
+</footer>
+<script>
+function sp(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p'+n).classList.add('active');
+  document.querySelectorAll('.nb').forEach((b,i)=>b.classList.toggle('active',i===n-1));
+  window.scrollTo(0,0);
+  setTimeout(()=>{window.dispatchEvent(new Event('resize'));initMaps();},140);
+}
+
+// Gauge
+(function(){
+  const gp=document.getElementById('gp'),gn=document.getElementById('gn');
+  const score=77,circ=2*Math.PI*85;
+  setTimeout(()=>{
+    gp.style.strokeDasharray=circ;
+    gp.style.strokeDashoffset=circ-(score/100)*circ;
+    const t0=performance.now();
+    (function tick(now){
+      const p=Math.min((now-t0)/1600,1);
+      gn.textContent=Math.floor(score*(1-Math.pow(1-p,3)));
+      if(p<1)requestAnimationFrame(tick);
+    })(t0);
+  },500);
+})();
+
+const C={b:'#0A84FF',t:'#32ADE6',g:'#30D158',gd:'#1A8F38',o:'#FF9F0A',r:'#FF3B30',s:'#8E8E93',s2:'#C7C7CC'};
+const cfg={displayModeBar:false,responsive:true};
+const BL={font:{family:'Inter,-apple-system,sans-serif',size:12,color:'#3A3A3C'},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',margin:{t:16,b:40,l:50,r:16}};
+
+Plotly.newPlot('ch-polar',[{type:'scatterpolar',fill:'toself',fillcolor:'rgba(10,132,255,0.14)',r:[7.5,7.5,8.5,8.0,6.0,7.5],theta:['Demografie (35%)','Versorgung (30%)','Standort (20%)','Wirtschaft (10%)','Risiken (5%)','Demografie (35%)'],line:{color:C.b,width:2.5},marker:{size:8,color:C.b}}],{...BL,polar:{radialaxis:{visible:true,range:[0,10],gridcolor:'#E5E5EA'},angularaxis:{gridcolor:'#E5E5EA'}},showlegend:false,margin:{t:24,b:24,l:56,r:56}},cfg);
+
+Plotly.newPlot('ch-demo',[
+  {name:'Altenquote 60+ (%)',x:['Weitmar','Wiemelhausen','Bochum Ø'],y:[32.8,32.6,29.3],type:'bar',marker:{color:[C.gd,C.g,C.s2]}},
+  {name:'Arbeitslosenquote (%)',x:['Weitmar','Wiemelhausen','Bochum Ø'],y:[7.3,4.9,8.9],type:'bar',marker:{color:[C.b,C.t,C.o]}},
+  {name:'Ausländeranteil (%)',x:['Weitmar','Wiemelhausen','Bochum Ø'],y:[11.0,12.0,17.0],type:'bar',marker:{color:['#636366','#8E8E93','#C7C7CC']}},
+],{...BL,barmode:'group',legend:{x:0,y:1.1,orientation:'h',font:{size:11}},yaxis:{title:'Wert (%)'}},cfg);
+
+Plotly.newPlot('ch-age-pie',[{type:'pie',labels:['60+ Weitmar (~9.438)','60+ Wiemelhausen (~6.087)','Jüngere EZG (~31.905)'],values:[9438,6087,31905],marker:{colors:[C.gd,C.b,C.s2]},hole:0.42,textinfo:'percent',textfont:{size:11}}],{...BL,showlegend:true,legend:{x:0,y:-0.15,orientation:'h',font:{size:11}},margin:{t:16,b:16,l:16,r:16}},cfg);
+
+Plotly.newPlot('ch-vers',[{type:'bar',orientation:'h',y:['TP west. Weitmar-Mark','TP im 3-km-Radius (3!)','Nahversorgung REWE','ÖPNV multimodal','Seniorenbüro Südwest','Krankenhaus Bergmannsheil','Vollstationäre Pflege','Ambulante Dienste'],x:[0,4.5,9.5,9.5,9,8,7.5,9],marker:{color:[C.r,C.o,C.gd,C.gd,C.gd,C.t,C.t,C.gd]},text:['Keine Versorgung','3 Anbieter ≤3 km — Differenz. nötig','Direkt angrenzend','U35+Straßenbahn+A448','Hattinger Str. 811','BG-Uniklinikum Wiemelhausen','Matthias-Claudius-Haus','Mehrere Anbieter'],textposition:'auto',textfont:{color:'#fff',size:10}}],{...BL,xaxis:{range:[0,11],title:'Versorgungsqualität'},margin:{t:16,b:40,l:170,r:16}},cfg);
+
+const nrw=[['Gelsenkirchen',8.8],['Hagen',8.3],['Duisburg',11.6],['Dortmund',16.8],['Bochum',18.5],['Essen',20.1],['Düsseldorf',25.3],['NRW Ø',30.4],['Münster',45.2],['Paderborn',48.9],['Borken',57.2],['Coesfeld',63.5]].sort((a,b)=>a[1]-b[1]);
+Plotly.newPlot('ch-prog',[{x:nrw.map(d=>d[0]),y:nrw.map(d=>d[1]),type:'bar',marker:{color:nrw.map(d=>d[0]==='Bochum'?C.b:d[1]<20?C.t:d[1]<35?C.s:C.o)},text:nrw.map(d=>'+'+d[1]+'%'),textposition:'outside',textfont:{size:9}}],{...BL,yaxis:{title:'Anstieg bis 2050 (%)'},shapes:[{type:'line',x0:-.5,x1:11.5,y0:30.4,y1:30.4,line:{color:C.r,width:1.5,dash:'dash'}}],annotations:[{x:10,y:34,text:'NRW Ø 30,4%',showarrow:false,font:{color:C.r,size:10}}]},cfg);
+
+const anb=['DRK Bochum','Rombacher Tor','Abendstern','Maxi Pflege','Kirchviertel','Kronenhöfe','DRK Essen','Stiepel'];
+const p1=[97.47,82.31,94.39,83.24,101.93,105.64,91.59,106.01];
+const p3=[104.59,88.56,101.75,89.24,109.67,113.67,98.19,114.05];
+const p5=[111.70,94.81,109.11,95.23,117.42,121.70,104.77,122.10];
+const pc=[C.r,C.o,C.o,C.s,C.s,C.s,C.s,C.s];
+Plotly.newPlot('ch-preise',[
+  {name:'PG 1',x:anb,y:p1,type:'bar',marker:{color:pc,opacity:.5}},
+  {name:'PG 3',x:anb,y:p3,type:'bar',marker:{color:pc,opacity:.8}},
+  {name:'PG 5',x:anb,y:p5,type:'bar',marker:{color:pc,opacity:1}},
+],{...BL,barmode:'group',legend:{x:0,y:1.1,orientation:'h',font:{size:11}},yaxis:{title:'Tagespreis € (ohne IK)',range:[70,130]},xaxis:{tickangle:-20},shapes:[{type:'line',x0:-.5,x1:7.5,y0:102.47,y1:102.47,line:{color:C.b,width:1.5,dash:'dot'}}],annotations:[{x:6.5,y:106,text:'Markt-Ø PG3: 102,47€',showarrow:false,font:{color:C.b,size:10}}]},cfg);
+
+Plotly.newPlot('ch-radar',[{type:'scatterpolar',fill:'toself',fillcolor:'rgba(10,132,255,0.14)',r:[7.5,7.5,8.5,8.0,6.0,7.5],theta:['Demografie','Versorgung','Standort','Wirtschaft','Risiken','Demografie'],line:{color:C.b,width:2.5},marker:{size:9,color:C.b}}],{...BL,polar:{radialaxis:{visible:true,range:[0,10],gridcolor:'#E5E5EA'}},showlegend:false,margin:{t:24,b:24,l:56,r:56}},cfg);
+
+// Maps
+const LAT=51.4666,LNG=7.1995;
+let maps={};
+function initMaps(){
+  if(!window.L)return;
+  const tiles=m=>L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:19}).addTo(m);
+  const cm=(m,la,lo,r,fc,pop)=>L.circleMarker([la,lo],{radius:r,fillColor:fc,color:'#fff',weight:2,fillOpacity:.92}).addTo(m).bindPopup(pop);
+
+  const e1=document.getElementById('map-standort');
+  if(e1&&!maps.s&&e1.offsetHeight>0){
+    e1.style.height='420px';
+    maps.s=L.map('map-standort',{center:[LAT,LNG],zoom:14,scrollWheelZoom:false});
+    tiles(maps.s);
+    cm(maps.s,LAT,LNG,13,'#0A84FF','<b>Planstandort</b><br>Hüttenstraße, 44795 Bochum-Weitmar');
+    cm(maps.s,51.4635,7.2120,11,'#30D158','<b>Vivawest Glücksburger Str.</b><br>214 WE / 10 Gebäude<br>Größte Seniorenwohnanlage Ruhrgebiet');
+    cm(maps.s,51.4622,7.1878,9,'#FF3B30','<b>DRK Tagespflege</b><br>An der Holtbrügge 2–6 · 2,2 km<br>97–112€/Tag · 18 Plätze');
+    cm(maps.s,51.4520,7.1900,9,'#FF9F0A','<b>Rombacher Tor</b><br>Rombacher Hütte 10, PLZ 44795 · 2,6 km<br><b>82–95€/Tag · 36 Plätze · günstigster Anbieter</b>');
+    [[51.4678,7.2005,'U35 + Straßenbahn 308/318'],[51.4662,7.1960,'Haltestelle Weitmar']].forEach(([a,o,n])=>cm(maps.s,a,o,6,'#32ADE6',n));
+    L.circle([LAT,LNG],{radius:1000,color:'#C7C7CC',fillOpacity:.03,weight:1,dashArray:'4'}).addTo(maps.s);
+    L.circle([LAT,LNG],{radius:2000,color:'#C7C7CC',fillOpacity:.02,weight:1,dashArray:'4'}).addTo(maps.s);
+    setTimeout(()=>maps.s?.invalidateSize(),250);
+  }
+
+  const e2=document.getElementById('map-demo');
+  if(e2&&!maps.d&&e2.offsetHeight>0){
+    e2.style.height='340px';
+    maps.d=L.map('map-demo',{center:[51.470,7.205],zoom:13,scrollWheelZoom:false});
+    tiles(maps.d);
+    L.polygon([[51.458,7.175],[51.476,7.175],[51.484,7.195],[51.480,7.220],[51.466,7.225],[51.455,7.210],[51.452,7.190]],{color:'#0A84FF',fillColor:'#0A84FF',fillOpacity:.12,weight:2,dashArray:'5'}).addTo(maps.d).bindPopup('<b>Weitmar</b><br>28.776 EW · Altenquote 60+: <b>32,8%</b><br>ALQ 7,3% · Ausländeranteil 11,0%');
+    L.polygon([[51.466,7.225],[51.480,7.220],[51.488,7.240],[51.483,7.260],[51.469,7.255],[51.460,7.240]],{color:'#32ADE6',fillColor:'#32ADE6',fillOpacity:.12,weight:2,dashArray:'5'}).addTo(maps.d).bindPopup('<b>Wiemelhausen</b><br>18.654 EW · Altenquote 60+: <b>32,6%</b><br>ALQ <b>4,9%</b> (niedrigste im EZG)');
+    cm(maps.d,LAT,LNG,11,'#0A84FF','<b>Planstandort Hüttenstraße</b>');
+    cm(maps.d,51.4635,7.2120,10,'#30D158','<b>Vivawest</b><br>214 WE · Primärer Einzugspool');
+    cm(maps.d,51.4598,7.1880,7,'#FF9F0A','<b>Seniorenbüro Südwest</b><br>Hattinger Str. 811');
+    cm(maps.d,51.4550,7.1950,6,'#FF3B30','<b>Weitmar-Mark</b><br>Höchster Altenquotient im Stadtbezirk Südwest');
+    setTimeout(()=>maps.d?.invalidateSize(),250);
+  }
+
+  const e3=document.getElementById('map-wett');
+  if(e3&&!maps.w&&e3.offsetHeight>0){
+    e3.style.height='470px';
+    maps.w=L.map('map-wett',{center:[51.472,7.210],zoom:12,scrollWheelZoom:false});
+    tiles(maps.w);
+    cm(maps.w,LAT,LNG,14,'#0A84FF','<b>Planstandort Hüttenstraße</b>');
+    const wt=[[51.4622,7.1878,'DRK · 2,2 km · 97–112€ · 18 Pl.','#FF3B30',11],[51.4520,7.1900,'Rombacher Tor · 2,6 km · 82–95€ · 36 Pl. (günstigster!)','#FF9F0A',11],[51.4820,7.1750,'Abendstern · 2,8 km · 94–109€ · 18 Pl.','#FF6B35',9],[51.4380,7.1520,'Maxi Pflege Hattingen · 4,1 km · 83–95€','#8E8E93',8],[51.4705,7.2250,'Diakonie Kirchviertel · 4,5 km · 102–117€ · 17 Pl.','#8E8E93',8],[51.4760,7.2122,'Diakonie Kronenhöfe · 4,6 km · 106–122€','#8E8E93',8],[51.4540,7.2490,'DRK Essen · 4,6 km · 92–105€','#8E8E93',7],[51.4380,7.2200,'Diakonie Stiepel · 5,0 km · 106–122€','#8E8E93',7]];
+    wt.forEach(([a,o,n,col,r])=>cm(maps.w,a,o,r,col,n));
+    cm(maps.w,51.4635,7.2120,9,'#30D158','<b>Vivawest · 214 WE</b>');
+    [2000,4000].forEach((r,i)=>L.circle([LAT,LNG],{radius:r,color:['#636366','#C7C7CC'][i],fillOpacity:.02,weight:1,dashArray:'4'}).addTo(maps.w));
+    setTimeout(()=>maps.w?.invalidateSize(),250);
+  }
+}
+document.addEventListener('DOMContentLoaded',()=>initMaps());
+window.addEventListener('resize',()=>Object.values(maps).forEach(m=>m?.invalidateSize?.()));
+</script>
+</body>
+</html>
